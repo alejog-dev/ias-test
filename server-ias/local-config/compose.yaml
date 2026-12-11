@@ -1,0 +1,5 @@
+# Local infrastructure used by the server-ias service (PostgreSQL only).
+name: server-ias-local
+
+include:
+  - postgres/compose.yaml
