@@ -1,0 +1,162 @@
+<header class="topbar">
+  <a class="brand" routerLink="/" aria-label="Banco Cordillera, inicio">
+    <span class="brand-mark" aria-hidden="true">BC</span>
+    <span>Banco <strong>Cordillera</strong></span>
+  </a>
+  <span class="secure-session"><span aria-hidden="true">●</span> Sesión segura</span>
+</header>
+
+<main class="page">
+  <nav class="breadcrumbs" aria-label="Ruta de navegación">
+    <a routerLink="/">Inicio</a><span aria-hidden="true">/</span><span>Transferencias</span>
+  </nav>
+
+  <section class="page-heading" aria-labelledby="page-title">
+    <div>
+      <p class="eyebrow">BANCA PERSONAL</p>
+      <h1 id="page-title">Transferencias</h1>
+      <p class="subtitle">Envía dinero a otras cuentas Banco Cordillera y consulta tus movimientos.</p>
+    </div>
+    @if (account()) {
+      <div class="account-chip">
+        <span class="account-chip-label">Cuenta de origen</span>
+        <strong>{{ account()!.numero }}</strong>
+      </div>
+    }
+  </section>
+
+  @if (routeError()) {
+    <div class="alert alert-error" role="alert">{{ routeError() }}</div>
+  } @else {
+    <section class="panel transfer-panel" aria-labelledby="transfer-title">
+      <div class="section-heading">
+        <div class="section-icon" aria-hidden="true">↗</div>
+        <div>
+          <h2 id="transfer-title">Nueva transferencia</h2>
+          <p>Completa los datos para enviar dinero a otra cuenta del banco.</p>
+        </div>
+      </div>
+
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+        <div class="form-grid">
+          <div class="field">
+            <label for="destination">Cuenta destino</label>
+            <input id="destination" type="text" inputmode="numeric" autocomplete="off" required
+              formControlName="cuentaDestino" maxlength="10" placeholder="Ingresa los 10 dígitos"
+              [attr.aria-invalid]="fieldInvalid('cuentaDestino')"
+              [attr.aria-describedby]="fieldInvalid('cuentaDestino') ? 'destination-error' : 'destination-help'">
+            <span id="destination-help" class="field-help">Cuenta de otra persona en Banco Cordillera.</span>
+            @if (fieldInvalid('cuentaDestino')) {
+              <span id="destination-error" class="field-error">{{ fieldError('cuentaDestino') }}</span>
+            }
+          </div>
+          <div class="field">
+            <label for="amount">Monto a transferir</label>
+            <div class="input-with-prefix">
+              <span aria-hidden="true">$</span>
+              <input id="amount" type="number" inputmode="numeric" min="1000" max="3000000" step="1" required
+                formControlName="monto" placeholder="0"
+                [attr.aria-invalid]="fieldInvalid('monto')"
+                [attr.aria-describedby]="fieldInvalid('monto') ? 'amount-error' : 'amount-help'">
+            </div>
+            <span id="amount-help" class="field-help">Desde $1.000 hasta $3.000.000 COP.</span>
+            @if (fieldInvalid('monto')) {
+              <span id="amount-error" class="field-error">{{ fieldError('monto') }}</span>
+            }
+          </div>
+          <div class="field field-wide">
+            <label for="description">Descripción <span class="optional">(opcional)</span></label>
+            <input id="description" type="text" autocomplete="off" maxlength="40"
+              formControlName="descripcion" placeholder="Ej. Pago de cuota"
+              [attr.aria-invalid]="fieldInvalid('descripcion')"
+              [attr.aria-describedby]="fieldInvalid('descripcion') ? 'description-error' : 'description-help'">
+            <span id="description-help" class="field-help">Hasta 40 caracteres: letras, números, espacios y . , -.</span>
+            @if (fieldInvalid('descripcion')) {
+              <span id="description-error" class="field-error">{{ fieldError('descripcion') }}</span>
+            }
+          </div>
+        </div>
+
+        @if (amount() > 0) {
+          <div class="debit-preview" aria-live="polite" aria-atomic="true">
+            <div><span>Monto</span><strong>{{ amount() | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong></div>
+            <div><span>GMF estimado</span><strong>{{ estimatedGmf() | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong></div>
+            <div class="debit-total"><span>Total a debitar</span><strong>{{ estimatedTotal() | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong></div>
+            @if (account()?.exentaGmf) {
+              <p class="exempt-note">Esta cuenta está exenta del GMF.</p>
+            }
+          </div>
+        }
+
+        @if (formError()) {
+          <div class="alert alert-error form-alert" role="alert">{{ formError() }}</div>
+        }
+        @if (successMessage()) {
+          <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+        }
+
+        <div class="form-actions">
+          <p class="security-note"><span aria-hidden="true">ⓘ</span> Verifica la cuenta destino antes de continuar.</p>
+          <button type="submit" [disabled]="submitting()">
+            @if (submitting()) { Procesando… } @else { Revisar y transferir }
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="panel history-panel" aria-labelledby="history-title">
+      <div class="section-heading history-heading">
+        <div class="section-icon history-icon" aria-hidden="true">↔</div>
+        <div>
+          <h2 id="history-title">Movimientos de la cuenta</h2>
+          <p>Consulta las transferencias enviadas y recibidas.</p>
+        </div>
+      </div>
+
+      @if (account()) {
+        <div class="account-summary" aria-label="Resumen de la cuenta">
+          <div><span>Saldo disponible</span><strong>{{ account()!.saldoDisponible | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong></div>
+          <div><span>Tope disponible hoy</span><strong>{{ account()!.topeDisponibleHoy | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</strong></div>
+        </div>
+      }
+
+      @if (historyLoading()) {
+        <p class="loading" role="status">Cargando movimientos…</p>
+      } @else if (historyError()) {
+        <div class="alert alert-error" role="alert">{{ historyError() }}</div>
+      } @else if (items().length === 0) {
+        <p class="empty-state">Todavía no hay movimientos para mostrar.</p>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <caption class="visually-hidden">Historial de transferencias de la cuenta</caption>
+            <thead>
+              <tr><th scope="col">Fecha</th><th scope="col">Movimiento</th><th scope="col">Cuenta relacionada</th><th scope="col">Descripción</th><th scope="col" class="amount-cell">Monto</th></tr>
+            </thead>
+            <tbody>
+              @for (item of items(); track item.id) {
+                <tr>
+                  <td>{{ formatDate(item.fechaHora) }}</td>
+                  <td><span class="movement" [class.received]="item.sentido === 'RECIBIDA'">{{ item.sentido === 'RECIBIDA' ? 'Recibida' : 'Enviada' }}</span></td>
+                  <td>{{ item.contraparte }}</td>
+                  <td>{{ item.descripcion || '—' }}</td>
+                  <td class="amount-cell">{{ item.monto | currency:'COP':'symbol-narrow':'1.0-0':'es-CO' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+
+      <nav class="pagination" aria-label="Paginación del historial">
+        <span>Página {{ page() }}</span>
+        <div>
+          <button type="button" class="secondary-button" (click)="previousPage()" [disabled]="page() <= 1 || historyLoading()">Anterior</button>
+          <button type="button" class="secondary-button" (click)="nextPage()" [disabled]="!hasMore() || historyLoading()">Siguiente</button>
+        </div>
+      </nav>
+    </section>
+  }
+</main>
+
+<footer class="footer">Banco Cordillera · Tus finanzas, más cerca</footer>
