@@ -1,0 +1,11 @@
+spring:
+  datasource:
+    url: "jdbc:postgresql://#{db_host}#:5432/#{db_name}#?currentSchema=transfers"
+    username: "#{db_user}#"
+    password: "#{db_password}#"
+    hikari:
+      maximum-pool-size: 20
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: none
